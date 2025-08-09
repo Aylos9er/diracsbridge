@@ -1,0 +1,477 @@
+I'll complete the configuration manager and create the full GitHub-ready repository setup script:
+
+```python
+# src/graphing/config_manager.py (continued)
+"""
+Configuration management for graphs
+"""
+
+import json
+from pathlib import Path
+from typing import Dict, List, Any
+
+class ConfigManager:
+    """Manages graph configuration"""
+    
+    def __init__(self, config_path: str = None):
+        self.config_path = config_path or "examples/graph_config.json"
+        self.config = self._load_config()
+    
+    def _load_config(self) -> Dict[str, Any]:
+        """Load configuration from file"""
+        config_file = Path(self.config_path)
+        
+        if config_file.exists():
+            with open(config_file, 'r') as f:
+                return json.load(f)
+        else:
+            return self._get_default_config()
+    
+    def _get_default_config(self) -> Dict[str, Any]:
+        """Get default configuration"""
+        return {
+            "graphs": [
+                {
+                    "name": "line_plot",
+                    "type": "line",
+                    "title": "Time Series Plot",
+                    "x_column": "x",
+                    "y_column": "y",
+                    "color": "blue",
+                    "figsize": [10, 6],
+                    "format": "png"
+                },
+                {
+                    "name": "scatter_plot",
+                    "type": "scatter",
+                    "title": "Scatter Plot Analysis",
+                    "x_column": "x",
+                    "y_column": "y",
+                    "color": "red",
+                    "alpha": 0.7,
+                    "format": "png"
+                },
+                {
+                    "name": "histogram",
+                    "type": "histogram",
+                    "title": "Data Distribution",
+                    "column": "y",
+                    "bins": 30,
+                    "color": "skyblue",
+                    "format": "png"
+                },
+                {
+                    "name": "correlation_heatmap",
+                    "type": "heatmap",
+                    "title": "Correlation Matrix",
+                    "correlation": True,
+                    "colormap": "coolwarm",
+                    "annotate": True,
+                    "format": "png"
+                },
+                {
+                    "name": "interactive_line",
+                    "type": "plotly_line",
+                    "library": "plotly",
+                    "title": "Interactive Time Series",
+                    "x_column": "x",
+                    "y_column": "y",
+                    "width": 800,
+                    "height": 600,
+                    "format": "html"
+                }
+            ],
+            "global_settings": {
+                "output_dir": "output/graphs",
+                "dpi": 300,
+                "style": "seaborn-v0_8",
+                "color_palette": "viridis"
+            }
+        }
+    
+    def get_graph_configs(self) -> List[Dict[str, Any]]:
+        """Get all graph configurations"""
+        return self.config.get("graphs", [])
+    
+    def get_global_settings(self) -> Dict[str, Any]:
+        """Get global settings"""
+        return self.config.get("global_settings", {})
+    
+    def save_config(self, config_path: str = None):
+        """Save current configuration to file"""
+        path = config_path or self.config_path
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        
+        with open(path, 'w') as f:
+            json.dump(self.config, f, indent=2)
+```
+
+## Complete Repository Setup Script
+
+```bash
+#!/bin/bash
+# complete_repo_setup.sh - Complete GitHub repository setup
+
+set -e
+
+# Configuration
+REPO_NAME="${1:-data-analysis-project}"
+GITHUB_USERNAME="${2:-your-username}"
+DATA_FILE="${3:-data_heap.py}"
+
+echo "🚀 Setting up complete GitHub-ready repository: $REPO_NAME"
+
+# Create directory structure
+mkdir -p "$REPO_NAME"/{src/{graphing,utils,analysis},data,docs,tests,examples,output/{graphs,reports},scripts}
+
+cd "$REPO_NAME"
+
+# Initialize git repository
+git init
+echo "✅ Git repository initialized"
+
+# Create all the Python files we defined above
+mkdir -p src/graphing
+
+# Create __init__.py files
+cat > src/__init__.py << 'EOF'
+"""Data analysis package"""
+__version__ = "1.0.0"
+EOF
+
+cat > src/graphing/__init__.py << 'EOF'
+"""
+Modular graphing system for data visualization
+"""
+
+from .graph_generator import GraphGenerator
+from .plot_types import PlotFactory
+from .config_manager import ConfigManager
+
+__version__ = "1.0.0"
+__all__ = ["GraphGenerator", "ConfigManager", "PlotFactory"]
+EOF
+
+# Create main.py
+cat > src/main.py << 'EOF'
+"""
+Main data analysis script
+"""
+
+import pandas as pd
+import numpy as np
+from pathlib import Path
+import argparse
+import logging
+from typing import Optional
+
+from graphing import GraphGenerator
+from utils.data_processor import DataProcessor
+from analysis.statistical_analysis import StatisticalAnalyzer
+
+def setup_logging():
+    """Setup logging configuration"""
+    logging.basicConfig(
+        level=logging.INFO,
+        format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+        handlers=[
+            logging.FileHandler('output/analysis.log'),
+            logging.StreamHandler()
+        ]
+    )
+
+def load_data(file_path: str) -> pd.DataFrame:
+    """Load data from various file formats"""
+    path = Path(file_path)
+    
+    if path.suffix == '.csv':
+        return pd.read_csv(file_path)
+    elif path.suffix == '.json':
+        return pd.read_json(file_path)
+    elif path.suffix == '.xlsx':
+        return pd.read_excel(file_path)
+    else:
+        raise ValueError(f"Unsupported file format: {path.suffix}")
+
+def generate_sample_data() -> pd.DataFrame:
+    """Generate sample data for demonstration"""
+    np.random.seed(42)
+    n_points = 1000
+    
+    dates = pd.date_range('2023-01-01', periods=n_points, freq='D')
+    
+    data = pd.DataFrame({
+        'date': dates,
+        'x': range(n_points),
+        'y': np.random.randn(n_points).cumsum() + 100,
+        'category': np.random.choice(['A', 'B', 'C', 'D'], n_points),
+        'value1': np.random.normal(50, 15, n_points),
+        'value2': np.random.exponential(2, n_points),
+        'binary': np.random.choice([0, 1], n_points),
+    })
+    
+    # Add some correlation
+    data['correlated'] = data['y'] * 0.5 + np.random.randn(n_points) * 10
+    
+    return data
+
+def main():
+    """Main analysis pipeline"""
+    parser = argparse.ArgumentParser(description="Data Analysis Pipeline")
+    parser.add_argument("--data", help="Path to data file")
+    parser.add_argument("--config", help="Path to graph configuration")
+    parser.add_argument("--graphs-only", action="store_true", help="Generate graphs only")
+    parser.add_argument("--output-dir", default="output", help="Output directory")
+    
+    args = parser.parse_args()
+    
+    # Setup
+    setup_logging()
+    logger = logging.getLogger(__name__)
+    
+    # Create output directory
+    Path(args.output_dir).mkdir(parents=True, exist_ok=True)
+    
+    # Load or generate data
+    if args.data:
+        logger.info(f"Loading data from {args.data}")
+        data = load_data(args.data)
+    else:
+        logger.info("Generating sample data")
+        data = generate_sample_data()
+        data.to_csv(f"{args.output_dir}/sample_data.csv", index=False)
+    
+    logger.info(f"Data shape: {data.shape}")
+    
+    if args.graphs_only:
+        # Generate graphs only
+        logger.info("Generating graphs only...")
+        graph_generator = GraphGenerator(args.config)
+        results = graph_generator.generate_all_graphs(data)
+        
+        logger.info("📊 Graph Generation Results:")
+        for name, result in results.items():
+            logger.info(f"  {name}: {result}")
+    else:
+        # Full analysis pipeline
+        logger.info("Running full analysis pipeline...")
+        
+        # Data processing
+        processor = DataProcessor()
+        processed_data = processor.process(data)
+        
+        # Statistical analysis
+        analyzer = StatisticalAnalyzer()
+        stats_results = analyzer.analyze(processed_data)
+        
+        # Generate graphs
+        graph_generator = GraphGenerator(args.config)
+        graph_results = graph_generator.generate_all_graphs(processed_data)
+        
+        # Save results
+        stats_results.to_csv(f"{args.output_dir}/statistical_analysis.csv")
+        
+        logger.info("✅ Analysis complete!")
+        logger.info(f"📊 Generated {len(graph_results)} graphs")
+        logger.info(f"📈 Statistical analysis saved to {args.output_dir}/statistical_analysis.csv")
+
+if __name__ == "__main__":
+    main()
+EOF
+
+# Create utility modules
+mkdir -p src/utils
+cat > src/utils/__init__.py << 'EOF'
+"""Utility modules"""
+EOF
+
+cat > src/utils/data_processor.py << 'EOF'
+"""
+Data processing utilities
+"""
+
+import pandas as pd
+import numpy as np
+from typing import Dict, Any
+import logging
+
+class DataProcessor:
+    """Handles data cleaning and preprocessing"""
+    
+    def __init__(self):
+        self.logger = logging.getLogger(__name__)
+    
+    def process(self, data: pd.DataFrame) -> pd.DataFrame:
+        """Main processing pipeline"""
+        self.logger.info("Starting data processing...")
+        
+        processed = data.copy()
+        
+        # Clean data
+        processed = self._handle_missing_values(processed)
+        processed = self._remove_outliers(processed)
+        processed = self._normalize_data(processed)
+        
+        self.logger.info("Data processing complete")
+        return processed
+    
+    def _handle_missing_values(self, data: pd.DataFrame) -> pd.DataFrame:
+        """Handle missing values"""
+        # Fill numeric columns with median
+        numeric_cols = data.select_dtypes(include=[np.number]).columns
+        for col in numeric_cols:
+            data[col].fillna(data[col].median(), inplace=True)
+        
+        # Fill categorical columns with mode
+        categorical_cols = data.select_dtypes(include=['object']).columns
+        for col in categorical_cols:
+            data[col].fillna(data[col].mode()[0] if not data[col].mode().empty else 'Unknown', inplace=True)
+        
+        return data
+    
+    def _remove_outliers(self, data: pd.DataFrame) -> pd.DataFrame:
+        """Remove outliers using IQR method"""
+        numeric_cols = data.select_dtypes(include=[np.number]).columns
+        
+        for col in numeric_cols:
+            Q1 = data[col].quantile(0.25)
+            Q3 = data[col].quantile(0.75)
+            IQR = Q3 - Q1
+            
+            lower_bound = Q1 - 1.5 * IQR
+            upper_bound = Q3 + 1.5 * IQR
+            
+            data = data[(data[col] >= lower_bound) & (data[col] <= upper_bound)]
+        
+        return data
+    
+    def _normalize_data(self, data: pd.DataFrame) -> pd.DataFrame:
+        """Normalize numeric columns"""
+        numeric_cols = data.select_dtypes(include=[np.number]).columns
+        
+        for col in numeric_cols:
+            if col not in ['x', 'binary']:  # Skip certain columns
+                data[f'{col}_normalized'] = (data[col] - data[col].mean()) / data[col].std()
+        
+        return data
+EOF
+
+# Create analysis module
+mkdir -p src/analysis
+cat > src/analysis/__init__.py << 'EOF'
+"""Analysis modules"""
+EOF
+
+cat > src/analysis/statistical_analysis.py << 'EOF'
+"""
+Statistical analysis functions
+"""
+
+import pandas as pd
+import numpy as np
+from scipy import stats
+import logging
+
+class StatisticalAnalyzer:
+    """Performs statistical analysis on data"""
+    
+    def __init__(self):
+        self.logger = logging.getLogger(__name__)
+    
+    def analyze(self, data: pd.DataFrame) -> pd.DataFrame:
+        """Perform comprehensive statistical analysis"""
+        self.logger.info("Starting statistical analysis...")
+        
+        results = []
+        numeric_cols = data.select_dtypes(include=[np.number]).columns
+        
+        for col in numeric_cols:
+            col_stats = self._analyze_column(data[col], col)
+            results.append(col_stats)
+        
+        results_df = pd.DataFrame(results)
+        self.logger.info("Statistical analysis complete")
+        
+        return results_df
+    
+    def _analyze_column(self, series: pd.Series, col_name: str) -> dict:
+        """Analyze a single column"""
+        return {
+            'column': col_name,
+            'count': len(series),
+            'mean': series.mean(),
+            'median': series.median(),
+            'std': series.std(),
+            'min': series.min(),
+            'max': series.max(),
+            'q25': series.quantile(0.25),
+            'q75': series.quantile(0.75),
+            'skewness': stats.skew(series),
+            'kurtosis': stats.kurtosis(series),
+            'normality_test_p': stats.normaltest(series)[1] if len(series) > 8 else np.nan
+        }
+EOF
+
+# Create example configuration
+mkdir -p examples
+cat > examples/graph_config.json << 'EOF'
+{
+  "graphs": [
+    {
+      "name": "time_series_line",
+      "type": "line",
+      "title": "Time Series Analysis",
+      "x_column": "x",
+      "y_column": "y",
+      "color": "blue",
+      "figsize": [12, 6],
+      "grid": true,
+      "format": "png"
+    },
+    {
+      "name": "value_scatter",
+      "type": "scatter",
+      "title": "Value Correlation Analysis",
+      "x_column": "value1",
+      "y_column": "value2",
+      "color": "red",
+      "alpha": 0.6,
+      "size": 30,
+      "format": "png"
+    },
+    {
+      "name": "category_distribution",
+      "type": "histogram",
+      "title": "Category Distribution",
+      "column": "value1",
+      "bins": 50,
+      "color": "skyblue",
+      "alpha": 0.8,
+      "format": "png"
+    },
+    {
+      "name": "correlation_matrix",
+      "type": "heatmap",
+      "title": "Feature Correlation Matrix",
+      "correlation": true,
+      "colormap": "RdBu_r",
+      "annotate": true,
+      "figsize": [10, 8],
+      "format": "png"
+    },
+    {
+      "name": "interactive_timeseries",
+      "type": "plotly_line",
+      "library": "plotly",
+      "title": "Interactive Time Series Dashboard",
+      "x_column": "date",
+      "y_column": "y",
+      "width": 1000,
+      "height": 600,
+      "format": "html"
+    }
+  ],
+  "global_settings": {
+    "output_dir": "output/graphs",
+    "dpi": 300,
+    "style": "sea
